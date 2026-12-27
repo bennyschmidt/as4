@@ -1,0 +1,12 @@
+{
+  "name": "as4-lang",
+  "version": "1.0.0",
+  "author": "bennyschmidt",
+  "main": "index.js",
+  "bin": {
+    "as4": "./index.js"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
