@@ -5,6 +5,17 @@
 Write what a module should do - plain English and/or pseudocode - in a `.as4` file. AS4 compiles each declaration into a finished,
 runnable source file in the target language.
 
+
+```
+my-app/
+├── as4.config.json
+├── index.as4              → index.js
+└── src/
+    └── lib/
+        ├── log.as4        → log.js
+        └── store.as4      → store.js
+```
+
 ## Why?
 
 LLMs can already take your input prompt and output correct code in any language. This makes it a natural language compiler. Where they fall short are things like architectural decisions, file organization, storage, talking to APIs, scoping work, organizing the overall app, and the problem of 1-shot/agentic tasks being too additive, requiring explicit instructions to scope work - often reinventing wheels or mangling code you were previously happy with.
@@ -134,8 +145,8 @@ A file is a **header** (lines starting with `#` at the top) plus a **declaration
 2. The compile target
 3. What it does
 
-Syntax is intentionally loose — anything an LLM can reliably understand.
-Whether a file compiles depends on the *clarity of the information*, not grammar.
+Syntax is intentionally loose: Essentially, anything an LLM would reliably understand.
+Whether a file compiles depends on the *clarity of the information*.
 
 ### Header directives
 
@@ -152,7 +163,7 @@ Key-value directives can appear on any header line:
 | `# output: weird-name.rb` | Override the output filename |
 | `# endpoint: http://host:8000/chat` | Per-file OpenAI-compatible endpoint |
 
-An unsatisfiable model spec is `❌ Model Error` — never a silent downgrade.
+An unsatisfiable model spec is `❌ Model Error`.
 
 ## Strict mode
 
@@ -172,8 +183,9 @@ keys, email/SMTP transport config, SMS gateways, LLM API keys, cloud credentials
 Public demo keys and key-less APIs (NASA `DEMO_KEY`, open-meteo,
 jsonplaceholder) count as sufficient configuration (and may be assumed in loose mode).
 
-Assumptions made in loose mode are recorded in the generated file's `NOTES`
-bookend field.
+Of course, store secrets in an `.env` file or through some other secure method.
+
+Assumptions made in loose mode are recorded in the generated file's `NOTES` file bookend.
 
 ## Examples
 
@@ -302,7 +314,7 @@ Kanban API:
 ```
 
 - Dependencies are discovered from the declaration (LLM plan + path scan) and
-  compiled **LIFO** — deepest first, so a dependency is always compiled before
+  compiled **LIFO** - deepest first, so a dependency is always compiled before
   the file that uses it. Directory references expand to every `.as4` inside.
 - Each generation prompt is prefixed with the **compiled dependency files** and
   the **declarations of parent files** that will import it, so relative import
@@ -326,7 +338,7 @@ Kanban API:
 | `--provider <ollama\|openai>` | Backend type |
 | `--host <url>` | Ollama host (default `http://localhost:11434`) |
 | `--cache` | Skip files whose output is newer than their `.as4` |
-| `--dry-run` | Sufficiency analysis only — writes nothing |
+| `--dry-run` | Sufficiency check only |
 | `--no-verify` | Skip best-effort syntax verification |
 | `--timeout <ms>` | Per-request LLM timeout |
 | `--verbose` | Show model selection and repair attempts |
@@ -414,16 +426,16 @@ API keys are read from `apiKeyEnv` (default `OPENAI_API_KEY`) or `AS4_API_KEY`.
 ## Errors & exit codes
 
 ```
-❌ Insufficient Declaration: Email transporter configuration required.
-❌ Model Error: Ollama not reachable at http://localhost:11434 (...). Start it with "ollama serve"...
-❌ Dependency Error: Circular dependency: a.as4 -> b.as4 -> a.as4
+❌ Insufficient Declaration
+❌ Model Error
+❌ Dependency Error
 ```
 
-- **Insufficient Declaration** — the file can't become runnable code. Declare
+- **Insufficient Declaration** - The file can't become runnable code. Declare
   the missing piece (credentials, target, copy) or loosen strict mode.
-- **Model Error** — backend unreachable, no matching model, or unusable model
+- **Model Error** - Backend unreachable, no matching model, or unusable model
   output after retries/repairs.
-- **Dependency Error** — circular imports, or a dependency failed to compile.
+- **Dependency Error** - Circular imports, or a dependency failed to compile.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -433,19 +445,19 @@ API keys are read from `apiKeyEnv` (default `OPENAI_API_KEY`) or `AS4_API_KEY`.
 
 ## How it works
 
-1. **Credential gates** — deterministic checks for hard requirements (payment,
+1. **Credential gates** - Deterministic checks for hard requirements (payment,
    SMTP, SMS, LLM keys, cloud). Never delegated to the model, so even a small
    model can't "compile away" a missing secret.
-2. **Analysis** — the LLM returns a JSON plan (name, type, purpose, target,
+2. **Analysis** - The LLM returns a JSON plan (name, type, purpose, target,
    dependencies, assumptions) plus a sufficiency verdict, using Ollama's
    `format: "json"` mode.
-3. **Dependency graph** — plan references + a path scan, resolved against the
+3. **Dependency graph** - Plan references + a path scan, resolved against the
    real project tree; LIFO post-order compilation; cycle detection.
-4. **Generation** — prompt prefixed with compiled imports and parent
+4. **Generation** - Prompt prefixed with compiled imports and parent
    declarations; the model outputs raw code only.
-5. **Verification** — best-effort syntax checks (`node --check` with an ESM
+5. **Verification** - Best-effort syntax checks (`node --check` with an ESM
    retry, `bash -n`, `ruby -c`, Python `compile`) with one repair round trip.
-6. **Output** — bookends added, file written in place, `.sh`/`.py` made
+6. **Output** - Bookends added, file written in place, `.sh`/`.py` made
    executable, suite summary printed.
 
 ## Troubleshooting
