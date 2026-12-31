@@ -1,15 +1,17 @@
 # AS4
 
-**A meta-language that compiles natural language into runnable code file(s) in the same folder hierarchy.**
+**A meta-language that compiles natural language into runnable code file(s) within a file structure.**
 
-![Node ≥ 18](https://img.shields.io/badge/node-%E2%89%A5%2018-339933?logo=node.js&logoColor=white)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
-![LLM Wrapper: Ollama](https://img.shields.io/badge/backend-Ollama%20%7C%20OpenAI--compatible-black)
+Write what a module should do - plain English and/or pseudocode - in a `.as4` file. AS4 compiles each declaration into a finished,
+runnable source file in the target language.
 
-Write what a module should do — plain English, pseudocode, or whatever mix your
-brain produces — in a `.as4` file. AS4 compiles each declaration into a finished,
-runnable source file in the target language, written right beside it.
+## Why?
+
+LLMs can already take your input prompt and output correct code in any language. This makes it a natural language compiler. Where they fall short are things like architectural decisions, file organization, storage, talking to APIs, scoping work, organizing the overall app, and the problem of 1-shot/agentic tasks being too additive, requiring explicit instructions to scope work - often reinventing wheels or mangling code you were previously happy with.
+
+Instead of working around these drawbacks, you can architect the work itself, so that many different independent model instances can iterate on narrowly scoped tasks and files in place, while still having full context of relative file imports (LLMs typically struggle with this), what objects are in scope, and by keeping it focused on a single task.
+
+In terms of software maintenance - instead of having a long-running chat with a bot (the current status quo for LLM-based development), you get to be a developer again. With AS4, we get separation of concerns back, we get *coding in files* back, and IMO it's the ideal interface for the human-in-the-loop because it keeps you in charge of the overall architecture, while sub-tasking out LLM(s) to implement features, rather than having an LLM drive everything and trying to keep up.
 
 **One `.as4` in, one code file out.**
 
@@ -40,11 +42,10 @@ date
 ```
 
 Compilation is all-or-nothing, like a test suite: every `.as4` must compile for
-the build to pass. If a declaration can't become working code — a PayPal button
-with no client ID, an email endpoint with no SMTP credentials — AS4 refuses with
-`❌ Insufficient Declaration` instead of shipping you something broken. In loose
-mode it takes reasonable liberties and mocks what it can; in **strict mode** it
-assumes nothing major.
+the build to pass. If a declaration can't become working code - a PayPal button
+with no client ID, an email endpoint with no SMTP credentials - AS4 refuses with
+`❌ Insufficient Declaration`. In **strict mode** it assumes nothing major, and 
+will throw more readily.
 
 ---
 
@@ -138,18 +139,8 @@ Whether a file compiles depends on the *clarity of the information*, not grammar
 
 ### Header directives
 
-The first free-form header line selects the model. Specs are fuzzy-matched
-against the `models` list in `as4.config.json` ∩ what's actually installed:
-
-| Header | Meaning |
-| --- | --- |
-| `# any` / `# *` | Best installed model (or `defaultModel` if set) |
-| `# best available` | Highest-ranked installed model |
-| `# any 12b+ model` | Smallest installed model with ≥ 12B parameters |
-| `# qwen 3.5 9b` | qwen family, closest size to 9B |
-| `# qwen or mistral idc` | Either family — whichever is best |
-| `# parent model` | Inherit the model of the file that imports this one |
-| `# localhost:8000/chat` | Route this file to an OpenAI-compatible endpoint |
+The first free-form header line defines the model. Specs are fuzzy-matched
+against the `models` list in `as4.config.json`.
 
 Key-value directives can appear on any header line:
 
@@ -176,10 +167,10 @@ body), per-project (`"strict": true` in config), or per-run (`as4 . --strict`).
 | Vague requests ("Typical SaaS app") | Compiled with assumptions | ❌ Insufficient Declaration |
 | Hard credentials (PayPal, SMTP, SMS, LLM keys, cloud) | ❌ **Always required** | ❌ **Always required** |
 
-Some things can never be guessed or mocked in either mode: payment provider
+Some things can never be guessed or mocked in either mode: Payment provider
 keys, email/SMTP transport config, SMS gateways, LLM API keys, cloud credentials.
 Public demo keys and key-less APIs (NASA `DEMO_KEY`, open-meteo,
-jsonplaceholder) count as sufficient configuration.
+jsonplaceholder) count as sufficient configuration (and may be assumed in loose mode).
 
 Assumptions made in loose mode are recorded in the generated file's `NOTES`
 bookend field.
@@ -459,15 +450,15 @@ API keys are read from `apiKeyEnv` (default `OPENAI_API_KEY`) or `AS4_API_KEY`.
 
 ## Troubleshooting
 
-- **`Model Error: Ollama not reachable`** — start it with `ollama serve`, or
+- **`Model Error: Ollama not reachable`** - start it with `ollama serve`, or
   point `--host` / config at the right machine.
-- **`No available model matches "# ..."`** — `ollama pull` a matching model, or
+- **`No available model matches "# ..."`** - `ollama pull` a matching model, or
   edit the `models` list in `as4.config.json`.
-- **Cryptic fetch/AbortController errors** — you're on Node < 18. Upgrade.
-- **Generated code fails syntax check** — use a bigger/coder-tuned model
+- **Cryptic fetch/AbortController errors** - you're on Node < 18. Upgrade.
+- **Generated code fails syntax check** - use a bigger/coder-tuned model
   (`# any 12b+ model`), and `--verbose` to watch repair attempts.
 - **Recompiling everything is slow** — `as4 . --cache` skips up-to-date files.
-- **Strict mode fails everything** — that's the point: declare targets, copy,
+- **Strict mode fails everything** - that's the point: declare targets, copy,
   and credentials, or drop `--strict` and let AS4 take liberties.
 
 ## License
